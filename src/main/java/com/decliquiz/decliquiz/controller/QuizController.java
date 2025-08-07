@@ -17,8 +17,8 @@ public class QuizController {
     // ✅ create quizze
 
     @PostMapping("/create")
-    public Quiz createQuiz(@RequestParam String title, @RequestParam int count) {
-        return quizService.createQuiz(title, count);
+    public Quiz createQuiz(@RequestParam String title) {
+        return quizService.createQuiz(title);
     }
 
     // ✅ GET ALL quizzes
