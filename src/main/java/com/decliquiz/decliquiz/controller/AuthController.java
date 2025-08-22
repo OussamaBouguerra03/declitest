@@ -124,10 +124,15 @@ public class AuthController {
     public ResponseEntity<?> logoutUser(@RequestBody Map<String, Long> request) {
         Long userId = request.get("userId");
         if (userId == null) {
-            return ResponseEntity.badRequest().body("UserId is missing");
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "UserId is missing");
+            return ResponseEntity.badRequest().body(error);
         }
         refreshTokenService.deleteByUserId(userId);
-        return ResponseEntity.ok("Déconnexion réussie.");
+
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Déconnexion réussie.");
+        return ResponseEntity.ok(response);
     }
 
 }
