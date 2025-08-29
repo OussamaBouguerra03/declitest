@@ -8,7 +8,7 @@ import java.util.Optional;
 
 @Service
 public interface QuizService {
-    Quiz createQuiz(String title, int questionCount);
+    Quiz createQuiz(String title);
     List<Quiz> getAllQuizzes();
 
     Optional<Quiz> getQuizById(Long id);
