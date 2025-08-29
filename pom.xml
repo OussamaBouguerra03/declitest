@@ -122,9 +122,25 @@
 
 
 	</dependencies>
-
 	<build>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering> <!-- active le filtrage si nécessaire -->
+			</resource>
+		</resources>
+
 		<plugins>
+			<!-- Maven Resources Plugin pour gérer l'encodage des propriétés -->
+			<plugin>
+				<artifactId>maven-resources-plugin</artifactId>
+				<version>3.3.1</version>
+				<configuration>
+					<encoding>ISO-8859-1</encoding>
+				</configuration>
+			</plugin>
+
+			<!-- Maven Compiler Plugin avec Lombok -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
@@ -136,8 +152,12 @@
 							<version>1.18.30</version>
 						</path>
 					</annotationProcessorPaths>
+					<source>17</source>
+					<target>17</target>
 				</configuration>
 			</plugin>
+
+			<!-- Spring Boot Plugin -->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
@@ -152,5 +172,6 @@
 			</plugin>
 		</plugins>
 	</build>
+
 
 </project>
