@@ -88,4 +88,37 @@ public class UserServiceImp implements UserService{
         dto.setRole(user.getRole());
         return dto;
     }
+    @Override
+    public UserDTO updateInstructor(Long id, InstructorSignupRequest request) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Instructeur non trouvé"));
+
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        if (request.getPassword() != null && !request.getPassword().isEmpty()) {
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+        }
+        user.setRole(Role.INSTRUCTOR);
+
+        User updated = userRepository.save(user);
+        return convertToDTO(updated);
+    }
+
+    @Override
+    public void deleteInstructor(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Instructeur non trouvé"));
+        if (user.getRole() != Role.INSTRUCTOR) {
+            throw new RuntimeException("Seul un instructeur peut être supprimé via cette méthode");
+        }
+        userRepository.delete(user);
+    }
+
+    @Override
+    public List<UserDTO> getAllInstructors() {
+        return userRepository.findAll().stream()
+                .filter(user -> user.getRole() == Role.INSTRUCTOR)
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
 }

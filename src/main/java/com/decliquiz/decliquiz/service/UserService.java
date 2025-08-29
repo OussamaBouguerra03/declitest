@@ -12,4 +12,7 @@ public interface UserService {
     List<UserDTO> getAllUsers();
     boolean existsByEmail(String email);
     void createAdminUser();
+    UserDTO updateInstructor(Long id, InstructorSignupRequest request);
+    void deleteInstructor(Long id);
+    List<UserDTO> getAllInstructors();
 }
