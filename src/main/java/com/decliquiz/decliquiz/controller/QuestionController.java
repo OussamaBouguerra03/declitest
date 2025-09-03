@@ -1,6 +1,8 @@
 package com.decliquiz.decliquiz.controller;
 
 import com.decliquiz.decliquiz.entity.Question;
+import com.decliquiz.decliquiz.repository.QuestionRepository;
+import com.decliquiz.decliquiz.service.ImageGenerationService;
 import com.decliquiz.decliquiz.service.QuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -8,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/questions")
@@ -16,6 +19,32 @@ public class QuestionController {
     @Autowired
     private QuestionService questionService;
 
+    @Autowired
+    private QuestionRepository questionRepository;
+
+    @Autowired
+   ImageGenerationService imageGenerationService;
+
+    @PostMapping("/{id}/generate-image")
+    public ResponseEntity<Question> generateImageForQuestion(@PathVariable Long id) {
+        Optional<Question> questionOpt = questionRepository.findById(id);
+
+        if (questionOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Question question = questionOpt.get();
+
+        // Appel au service d’IA
+        String prompt = "Illustration simple et éducative pour la question : " + question.getText();
+        String imageUrl = imageGenerationService.generateImage(prompt);
+
+        // Mise à jour de la question
+        question.setImageUrl(imageUrl);
+        questionRepository.save(question);
+
+        return ResponseEntity.ok(question);
+    }
     // ➕ Ajouter une question
     @PostMapping
     public ResponseEntity<?> addQuestion(@RequestBody Question question) {
