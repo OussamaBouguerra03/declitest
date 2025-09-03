@@ -39,7 +39,7 @@ public class Question {
 
     @ManyToOne
     @JoinColumn(name = "quiz_id")
-    @JsonIgnore
+    @JsonBackReference
     private Quiz quiz;
 
 
