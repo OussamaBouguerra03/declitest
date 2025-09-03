@@ -1,5 +1,6 @@
 package com.decliquiz.decliquiz.service;
 
+import com.decliquiz.decliquiz.dto.QuizDto;
 import com.decliquiz.decliquiz.entity.Question;
 import com.decliquiz.decliquiz.entity.QuestionType;
 import com.decliquiz.decliquiz.entity.Quiz;
@@ -12,56 +13,54 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 @Service
-public class QuizServiceImpl implements QuizService{
+public class QuizServiceImpl implements QuizService {
     @Autowired
     private QuestionRepository questionRepository;
 
     @Autowired
     private QuizRepository quizRepository;
 
+    // 🟢 API 1: Build quiz depuis JSON (NON sauvegardé)
     @Override
-    public Quiz createQuiz(String title) {
+    public Quiz buildQuizFromJson(String title) {
         try {
             ObjectMapper objectMapper = new ObjectMapper();
             InputStream inputStream = new ClassPathResource("openquizzdb_271.json").getInputStream();
             JsonNode rootNode = objectMapper.readTree(inputStream);
             JsonNode niveauxNode = rootNode.path("quizz").path("fr");
 
-            // 🟩 Initialiser liste de question total
             List<Question> allSelectedQuestions = new ArrayList<>();
-
-            // 🟢 Débutant: 7
             allSelectedQuestions.addAll(getRandomQuestionsFromNode(niveauxNode.path("débutant"), 7));
-
-            // 🟡 Confirmé: 5
             allSelectedQuestions.addAll(getRandomQuestionsFromNode(niveauxNode.path("confirmé"), 5));
-
-            // 🔴 Expert: 3
             allSelectedQuestions.addAll(getRandomQuestionsFromNode(niveauxNode.path("expert"), 3));
 
-            // 🔁 Créer quiz
             Quiz quiz = new Quiz();
             quiz.setTitle(title);
-
-            for (Question q : allSelectedQuestions) {
-                q.setQuiz(quiz);
-            }
-
             quiz.setQuestions(allSelectedQuestions);
-            return quizRepository.save(quiz);
 
+            return quiz;
         } catch (Exception e) {
             throw new RuntimeException("Erreur lecture JSON", e);
         }
     }
 
-    // ✅ Methode to get random question from JSON file
+    // 🟢 API 2: Save Quiz dans DB
+    @Override
+    public Quiz saveQuiz(Quiz quiz) {
+        for (Question q : quiz.getQuestions()) {
+            q.setQuiz(quiz);
+        }
+        return quizRepository.save(quiz);
+    }
+
+    // ✅ Get random questions
     private List<Question> getRandomQuestionsFromNode(JsonNode questionsNode, int count) {
         List<Question> questionList = new ArrayList<>();
 
@@ -86,20 +85,31 @@ public class QuizServiceImpl implements QuizService{
         return questionList.stream().limit(count).toList();
     }
 
-
-
-
+    // ✅ autres méthodes DB
     @Override
-    public List<Quiz> getAllQuizzes() {
-        return quizRepository.findAll();
+    public List<QuizDto> getAllQuizzes() {
+        return quizRepository.findAll().stream()
+                .map(q -> new QuizDto(
+                        q.getId(),
+                        q.getTitle(),
+                        q.getCreatedAt(),
+                        q.getLastAccessedAt()
+                ))
+                .toList();
     }
 
     @Override
     public Optional<Quiz> getQuizById(Long id) {
-        return quizRepository.findById(id);
+        Optional<Quiz> optionalQuiz = quizRepository.findById(id);
+        optionalQuiz.ifPresent(quiz -> {
+            quiz.setLastAccessedAt(LocalDateTime.now());
+            quizRepository.save(quiz); // update lastAccessedAt
+        });
+        return optionalQuiz;
     }
 
-    @Override
+
+        @Override
     public void deleteQuizById(Long id) {
         quizRepository.deleteById(id);
     }

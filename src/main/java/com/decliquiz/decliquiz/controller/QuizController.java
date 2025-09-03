@@ -1,5 +1,6 @@
 package com.decliquiz.decliquiz.controller;
 
+import com.decliquiz.decliquiz.dto.QuizDto;
 import com.decliquiz.decliquiz.entity.Quiz;
 import com.decliquiz.decliquiz.service.QuizService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,20 +15,27 @@ public class QuizController {
     @Autowired
     private QuizService quizService;
 
-    // ✅ create quizze
+    // 🟢 API 1: Get Quiz temporaire
+    @GetMapping("/from-json")
+    public ResponseEntity<Quiz> getQuizFromJson(@RequestParam String title) {
+        Quiz quiz = quizService.buildQuizFromJson(title);
+        return ResponseEntity.ok(quiz);
+    }
 
+    // 🟢 API 2: Save Quiz dans DB
     @PostMapping("/create")
-    public Quiz createQuiz(@RequestParam String title) {
-        return quizService.createQuiz(title);
+    public Quiz createQuiz(@RequestBody Quiz quiz) {
+        return quizService.saveQuiz(quiz);
     }
 
     // ✅ GET ALL quizzes
     @GetMapping
-    public ResponseEntity<List<Quiz>> getAllQuizzes() {
+    public ResponseEntity<List<QuizDto>> getAllQuizzes() {
         return ResponseEntity.ok(quizService.getAllQuizzes());
     }
 
     // ✅ GET BY ID
+
     @GetMapping("/{id}")
     public ResponseEntity<Quiz> getQuizById(@PathVariable Long id) {
         return quizService.getQuizById(id)
