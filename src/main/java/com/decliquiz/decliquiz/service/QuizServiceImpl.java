@@ -85,6 +85,7 @@ public class QuizServiceImpl implements QuizService {
         return questionList.stream().limit(count).toList();
     }
 
+
     // ✅ autres méthodes DB
     @Override
     public List<QuizDto> getAllQuizzes() {
@@ -112,5 +113,16 @@ public class QuizServiceImpl implements QuizService {
         @Override
     public void deleteQuizById(Long id) {
         quizRepository.deleteById(id);
+    }
+    @Override
+    public List<QuizDto> getAllQuizzesSortedByLastAccessed() {
+        return quizRepository.findAllByLastAccessedAtIsNotNullOrderByLastAccessedAtDesc().stream()
+                .map(q -> new QuizDto(
+                        q.getId(),
+                        q.getTitle(),
+                        q.getCreatedAt(),
+                        q.getLastAccessedAt()
+                ))
+                .toList();
     }
 }

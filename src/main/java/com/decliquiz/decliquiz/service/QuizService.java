@@ -15,6 +15,8 @@ public interface QuizService {
 
     Optional<Quiz> getQuizById(Long id);
 
+    List<QuizDto> getAllQuizzesSortedByLastAccessed();
+
     void deleteQuizById(Long id);
 
 }

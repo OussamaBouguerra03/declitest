@@ -53,4 +53,9 @@ public class QuizController {
             return ResponseEntity.notFound().build();
         }
     }
+    // ✅ GET ALL quizzes sorted by lastAccessedAt
+    @GetMapping("/sorted/last-accessed")
+    public ResponseEntity<List<QuizDto>> getAllQuizzesSorted() {
+        return ResponseEntity.ok(quizService.getAllQuizzesSortedByLastAccessed());
+    }
 }
