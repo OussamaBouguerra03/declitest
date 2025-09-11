@@ -14,4 +14,5 @@ public class QuizDto {
     private String title;
     private LocalDateTime createdAt;
     private LocalDateTime lastAccessedAt;
+    private String accessCode;
 }

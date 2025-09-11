@@ -33,6 +33,10 @@ public class Quiz {
 
     private LocalDateTime lastAccessedAt;
 
+    @OneToOne(mappedBy = "quiz", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonManagedReference
+    private AccessCode accessCode;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

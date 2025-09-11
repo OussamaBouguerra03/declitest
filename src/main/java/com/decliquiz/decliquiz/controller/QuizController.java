@@ -1,13 +1,17 @@
 package com.decliquiz.decliquiz.controller;
 
 import com.decliquiz.decliquiz.dto.QuizDto;
+import com.decliquiz.decliquiz.dto.QuizWithCodeDto;
+import com.decliquiz.decliquiz.entity.AccessCode;
 import com.decliquiz.decliquiz.entity.Quiz;
 import com.decliquiz.decliquiz.service.QuizService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/quizzes")
@@ -37,7 +41,7 @@ public class QuizController {
     // ✅ GET BY ID
 
     @GetMapping("/{id}")
-    public ResponseEntity<Quiz> getQuizById(@PathVariable Long id) {
+    public ResponseEntity<QuizWithCodeDto> getQuizById(@PathVariable Long id) {
         return quizService.getQuizById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -58,4 +62,11 @@ public class QuizController {
     public ResponseEntity<List<QuizDto>> getAllQuizzesSorted() {
         return ResponseEntity.ok(quizService.getAllQuizzesSortedByLastAccessed());
     }
+    @GetMapping("/by-code/{code}")
+    public ResponseEntity<QuizWithCodeDto> getQuizByCode(@PathVariable String code) {
+        return quizService.getQuizByAccessCode(code)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
 }

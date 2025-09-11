@@ -1,9 +1,12 @@
 package com.decliquiz.decliquiz.service;
 
 import com.decliquiz.decliquiz.dto.QuizDto;
+import com.decliquiz.decliquiz.dto.QuizWithCodeDto;
+import com.decliquiz.decliquiz.entity.AccessCode;
 import com.decliquiz.decliquiz.entity.Question;
 import com.decliquiz.decliquiz.entity.QuestionType;
 import com.decliquiz.decliquiz.entity.Quiz;
+import com.decliquiz.decliquiz.repository.AccessCodeRepository;
 import com.decliquiz.decliquiz.repository.QuestionRepository;
 import com.decliquiz.decliquiz.repository.QuizRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,6 +29,10 @@ public class QuizServiceImpl implements QuizService {
 
     @Autowired
     private QuizRepository quizRepository;
+
+    @Autowired
+    private AccessCodeRepository accessCodeRepository;
+
 
     // 🟢 API 1: Build quiz depuis JSON (NON sauvegardé)
     @Override
@@ -57,7 +64,34 @@ public class QuizServiceImpl implements QuizService {
         for (Question q : quiz.getQuestions()) {
             q.setQuiz(quiz);
         }
-        return quizRepository.save(quiz);
+
+        // 1️⃣ Save quiz (to get ID)
+        Quiz savedQuiz = quizRepository.save(quiz);
+
+        // 2️⃣ Generate random 3 letters
+        String randomLetters = generateRandomLetters(3);
+
+        // 3️⃣ Build code like "15ABC"
+        String code = savedQuiz.getId() + randomLetters;
+
+        // 4️⃣ Save AccessCode entity
+        AccessCode accessCode = AccessCode.builder()
+                .code(code)
+                .quiz(savedQuiz)
+                .build();
+
+        accessCodeRepository.save(accessCode);
+
+        return savedQuiz;
+    }
+    private String generateRandomLetters(int length) {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            int index = (int) (Math.random() * chars.length());
+            sb.append(chars.charAt(index));
+        }
+        return sb.toString();
     }
 
     // ✅ Get random questions
@@ -90,39 +124,85 @@ public class QuizServiceImpl implements QuizService {
     @Override
     public List<QuizDto> getAllQuizzes() {
         return quizRepository.findAll().stream()
-                .map(q -> new QuizDto(
-                        q.getId(),
-                        q.getTitle(),
-                        q.getCreatedAt(),
-                        q.getLastAccessedAt()
-                ))
+                .map(q -> {
+                    String code = accessCodeRepository.findByQuizId(q.getId())
+                            .map(ac -> ac.getCode())
+                            .orElse(null);
+
+                    return new QuizDto(
+                            q.getId(),
+                            q.getTitle(),
+                            q.getCreatedAt(),
+                            q.getLastAccessedAt(),
+                            code
+                    );
+                })
                 .toList();
     }
 
     @Override
-    public Optional<Quiz> getQuizById(Long id) {
+    public Optional<QuizWithCodeDto> getQuizById(Long id) {
         Optional<Quiz> optionalQuiz = quizRepository.findById(id);
         optionalQuiz.ifPresent(quiz -> {
             quiz.setLastAccessedAt(LocalDateTime.now());
             quizRepository.save(quiz); // update lastAccessedAt
         });
-        return optionalQuiz;
+
+        return optionalQuiz.map(quiz -> {
+            String code = (quiz.getAccessCode() != null) ? quiz.getAccessCode().getCode() : null;
+            return new QuizWithCodeDto(
+                    quiz.getId(),
+                    quiz.getTitle(),
+                    quiz.getQuestions(),
+                    quiz.getCreatedAt(),
+                    quiz.getLastAccessedAt(),
+                    code
+            );
+        });
     }
 
 
-        @Override
+    @Override
     public void deleteQuizById(Long id) {
         quizRepository.deleteById(id);
     }
     @Override
     public List<QuizDto> getAllQuizzesSortedByLastAccessed() {
         return quizRepository.findAllByLastAccessedAtIsNotNullOrderByLastAccessedAtDesc().stream()
-                .map(q -> new QuizDto(
-                        q.getId(),
-                        q.getTitle(),
-                        q.getCreatedAt(),
-                        q.getLastAccessedAt()
-                ))
+                .map(q -> {
+                    String code = accessCodeRepository.findByQuizId(q.getId())
+                            .map(ac -> ac.getCode())
+                            .orElse(null);
+
+                    return new QuizDto(
+                            q.getId(),
+                            q.getTitle(),
+                            q.getCreatedAt(),
+                            q.getLastAccessedAt(),
+                            code
+                    );
+                })
                 .toList();
+    }
+
+    @Override
+    public Optional<QuizWithCodeDto> getQuizByAccessCode(String code) {
+        Optional<AccessCode> optionalCode = accessCodeRepository.findByCode(code);
+
+        return optionalCode.map(accessCode -> {
+            Quiz quiz = accessCode.getQuiz();
+            // تحديث lastAccessedAt
+            quiz.setLastAccessedAt(LocalDateTime.now());
+            quizRepository.save(quiz);
+
+            return new QuizWithCodeDto(
+                    quiz.getId(),
+                    quiz.getTitle(),
+                    quiz.getQuestions(),
+                    quiz.getCreatedAt(),
+                    quiz.getLastAccessedAt(),
+                    accessCode.getCode() // هنا نرجع الكود ك string
+            );
+        });
     }
 }
