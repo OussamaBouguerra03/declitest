@@ -17,6 +17,8 @@ public class Participant {
 
     private String name;
 
+    private String avatar;
+
     private int score;
 
     // Relation vers la session
