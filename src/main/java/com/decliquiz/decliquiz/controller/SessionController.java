@@ -2,19 +2,29 @@ package com.decliquiz.decliquiz.controller;
 
 import com.decliquiz.decliquiz.dto.ParticipantDTO;
 import com.decliquiz.decliquiz.dto.SessionResponseDTO;
-import com.decliquiz.decliquiz.entity.Participant;
 import com.decliquiz.decliquiz.entity.Session;
+import com.decliquiz.decliquiz.entity.SlideMessage;
 import com.decliquiz.decliquiz.service.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.SendTo;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/sessions")
 public class SessionController {
+    private final SimpMessagingTemplate messagingTemplate;
+
 
     @Autowired
     private SessionService sessionService;
+
+    public SessionController(SimpMessagingTemplate messagingTemplate) {
+        this.messagingTemplate = messagingTemplate;
+    }
 
     @GetMapping("/start")
     public ResponseEntity<SessionResponseDTO> startSession(
@@ -27,6 +37,8 @@ public class SessionController {
         dto.setId(session.getId());
         dto.setActive(session.isActive());
         dto.setStartedAt(session.getStartedAt());
+        dto.setCurrentSlide(session.getCurrentSlide());
+
         dto.setAccessCode(session.getQuiz() != null && session.getQuiz().getAccessCode() != null
                 ? session.getQuiz().getAccessCode().getCode() : null);
 
@@ -60,6 +72,7 @@ public class SessionController {
         dto.setId(session.getId());
         dto.setActive(session.isActive());
         dto.setStartedAt(session.getStartedAt());
+        dto.setCurrentSlide(session.getCurrentSlide());
         dto.setAccessCode(session.getQuiz() != null && session.getQuiz().getAccessCode() != null
                 ? session.getQuiz().getAccessCode().getCode() : null);
 
@@ -82,6 +95,24 @@ public class SessionController {
         }
 
         return ResponseEntity.ok(dto);
+    }
+    @MessageMapping("/answer") // client send here
+    @SendTo("/topic/scores")   // all clients wait
+    public String processAnswer(String message) {
+
+        return "Received answer: " + message;
+    }
+
+    @MessageMapping("/slideChange")
+    public void slideChange(SlideMessage message) {
+        // message.getCode() et message.getCurrentSlide()
+        Session session = sessionService.getSessionByAccessCode(message.getCode()); // récupère la session depuis l'accessCode
+        if (session != null) {
+            session.setCurrentSlide(message.getCurrentSlide());
+            sessionService.saveSession(session); // sauvegarde la session
+        }
+
+        messagingTemplate.convertAndSend("/topic/slide/" + message.getCode(), message);
     }
 
 }

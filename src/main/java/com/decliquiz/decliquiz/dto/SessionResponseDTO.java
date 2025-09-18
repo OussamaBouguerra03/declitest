@@ -13,6 +13,7 @@ public class SessionResponseDTO {
     private boolean active;
     private Long quizId;
     private String quizTitle;
+    private int currentSlide;
     private Long instructorId;
     private String instructorName;
     private LocalDateTime startedAt;

@@ -20,6 +20,9 @@ public class Session {
     private String accessCode;
 
     private boolean active = true;
+    private int currentSlide=0;
+
+    private LocalDateTime startedAt;
 
     @ManyToOne
     @JoinColumn(name = "quiz_id")
@@ -32,7 +35,7 @@ public class Session {
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL)
     private List<Participant> participants;
 
-    private LocalDateTime startedAt;
+
 
     @PrePersist
     protected void onStart() {

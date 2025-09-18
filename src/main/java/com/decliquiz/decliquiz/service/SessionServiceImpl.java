@@ -56,4 +56,8 @@ public class SessionServiceImpl implements SessionService {
             throw new RuntimeException("No active session found for this quiz");
         }
     }
+    @Override
+    public Session saveSession(Session session) {
+        return sessionRepository.save(session);
+    }
 }
