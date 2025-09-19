@@ -55,11 +55,11 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/ws/**")) // désactiver CSRF pour WS
+                .csrf(AbstractHttpConfigurer::disable) 
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authz -> authz
-                        .requestMatchers("/ws/**").permitAll()  // autoriser WebSocket
+                        .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/sounds/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
