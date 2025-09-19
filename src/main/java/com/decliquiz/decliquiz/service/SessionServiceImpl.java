@@ -1,8 +1,10 @@
 package com.decliquiz.decliquiz.service;
 
+import com.decliquiz.decliquiz.entity.AccessCode;
 import com.decliquiz.decliquiz.entity.Quiz;
 import com.decliquiz.decliquiz.entity.Session;
 import com.decliquiz.decliquiz.entity.User;
+import com.decliquiz.decliquiz.repository.AccessCodeRepository;
 import com.decliquiz.decliquiz.repository.QuizRepository;
 import com.decliquiz.decliquiz.repository.SessionRepository;
 import com.decliquiz.decliquiz.repository.UserRepository;
@@ -22,6 +24,8 @@ public class SessionServiceImpl implements SessionService {
 
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private AccessCodeRepository accessCodeRepository;
     @Override
     public Session startSession(String accessCode, Long instructorId) {
         Quiz quiz = quizRepository.findByAccessCode_Code(accessCode)
@@ -30,16 +34,18 @@ public class SessionServiceImpl implements SessionService {
         User instructor = userRepository.findById(instructorId)
                 .orElseThrow(() -> new RuntimeException("Instructor not found"));
 
+
         Optional<Session> existing = sessionRepository.findByQuizIdAndActiveTrue(quiz.getId());
         if (existing.isPresent()) {
             return existing.get();
         }
 
-
         Session session = Session.builder()
                 .quiz(quiz)
                 .instructor(instructor)
                 .active(true)
+                .currentSlide(0)
+                .accessCode(accessCode)
                 .build();
 
         return sessionRepository.save(session);

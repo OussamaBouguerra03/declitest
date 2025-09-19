@@ -28,8 +28,9 @@ public class QuizController {
 
     // 🟢 API 2: Save Quiz dans DB
     @PostMapping("/create")
-    public Quiz createQuiz(@RequestBody Quiz quiz) {
-        return quizService.saveQuiz(quiz);
+    public Quiz createQuiz(@RequestBody Quiz quiz,
+                           @RequestParam Long instructorId) {
+        return quizService.saveQuiz(quiz, instructorId);
     }
 
     // ✅ GET ALL quizzes

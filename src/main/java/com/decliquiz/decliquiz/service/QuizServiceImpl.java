@@ -2,13 +2,11 @@ package com.decliquiz.decliquiz.service;
 
 import com.decliquiz.decliquiz.dto.QuizDto;
 import com.decliquiz.decliquiz.dto.QuizWithCodeDto;
-import com.decliquiz.decliquiz.entity.AccessCode;
-import com.decliquiz.decliquiz.entity.Question;
-import com.decliquiz.decliquiz.entity.QuestionType;
-import com.decliquiz.decliquiz.entity.Quiz;
+import com.decliquiz.decliquiz.entity.*;
 import com.decliquiz.decliquiz.repository.AccessCodeRepository;
 import com.decliquiz.decliquiz.repository.QuestionRepository;
 import com.decliquiz.decliquiz.repository.QuizRepository;
+import com.decliquiz.decliquiz.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +30,8 @@ public class QuizServiceImpl implements QuizService {
 
     @Autowired
     private AccessCodeRepository accessCodeRepository;
+    @Autowired
+    private UserRepository userRepository;
 
 
     // 🟢 API 1: Build quiz depuis JSON (NON sauvegardé)
@@ -60,7 +60,12 @@ public class QuizServiceImpl implements QuizService {
 
     // 🟢 API 2: Save Quiz dans DB
     @Override
-    public Quiz saveQuiz(Quiz quiz) {
+    public Quiz saveQuiz(Quiz quiz, Long instructorId) {
+        //  instructor
+        User instructor = userRepository.findById(instructorId)
+                .orElseThrow(() -> new RuntimeException("Instructor not found"));
+
+
         for (Question q : quiz.getQuestions()) {
             q.setQuiz(quiz);
         }
@@ -74,10 +79,10 @@ public class QuizServiceImpl implements QuizService {
         // 3️⃣ Build code like "15ABC"
         String code = savedQuiz.getId() + randomLetters;
 
-        // 4️⃣ Save AccessCode entity
         AccessCode accessCode = AccessCode.builder()
                 .code(code)
                 .quiz(savedQuiz)
+                .instructeur(instructor)
                 .build();
 
         accessCodeRepository.save(accessCode);

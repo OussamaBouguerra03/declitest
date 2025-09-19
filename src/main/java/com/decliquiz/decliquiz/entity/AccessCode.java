@@ -28,11 +28,10 @@ public class AccessCode {
     @JsonBackReference
     private Quiz quiz;
 
-    // chaque instructeur a un seul code
-    @OneToOne
-    @JoinColumn(name = "instructeur_id", unique = true)
+    // chaque instructeur peut avoir plusieurs codes
+    @ManyToOne
+    @JoinColumn(name = "instructeur_id") // retirer unique = true
     private User instructeur;
-
     @PrePersist
     protected void onCreate() {
         generatedAt = LocalDateTime.now();
