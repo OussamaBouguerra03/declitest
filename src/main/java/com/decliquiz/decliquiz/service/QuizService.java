@@ -11,7 +11,7 @@ import java.util.Optional;
 @Service
 public interface QuizService {
     Quiz buildQuizFromJson(String title);  // API 1
-    Quiz saveQuiz(Quiz quiz);
+    Quiz saveQuiz(Quiz quiz, Long instructorId);
     List<QuizDto> getAllQuizzes();
 
     Optional<QuizWithCodeDto> getQuizById(Long id);
