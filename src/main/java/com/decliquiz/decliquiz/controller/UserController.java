@@ -95,4 +95,16 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
         }
     }
+    @PutMapping("/profile")
+    public ResponseEntity<?> updateProfile(@Valid @RequestBody InstructorSignupRequest updateRequest) {
+        try {
+            String currentEmail = userService.getCurrentUserEmail();
+            UserDTO updatedUser = userService.updateProfile(currentEmail, updateRequest);
+            return ResponseEntity.ok(updatedUser);
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", "Erreur lors de la mise à jour du profil: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
+    }
 }

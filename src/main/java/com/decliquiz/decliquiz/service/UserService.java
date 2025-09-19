@@ -15,4 +15,6 @@ public interface UserService {
     UserDTO updateInstructor(Long id, InstructorSignupRequest request);
     void deleteInstructor(Long id);
     List<UserDTO> getAllInstructors();
+    UserDTO updateProfile(String email, InstructorSignupRequest request);
+    String getCurrentUserEmail();
 }

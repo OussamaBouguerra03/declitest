@@ -18,4 +18,6 @@ public class User
     @Enumerated(EnumType.STRING) // Stocke le nom de l'enum au lieu de l'ordinal
     @Column(nullable = false)
     private Role role;
+    @OneToOne(mappedBy = "instructeur", cascade = CascadeType.ALL)
+    private AccessCode accessCode;
 }

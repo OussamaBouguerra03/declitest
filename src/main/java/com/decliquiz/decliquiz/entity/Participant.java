@@ -17,6 +17,8 @@ public class Participant {
 
     private String name;
 
+    private String avatar;
+
     private int score;
 
     // Relation vers la session
@@ -24,6 +26,5 @@ public class Participant {
     @JoinColumn(name = "session_id")
     private Session session;
 
-    @OneToMany(mappedBy = "participant", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Reponse> reponses;
+
 }
