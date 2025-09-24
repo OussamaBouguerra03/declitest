@@ -2,6 +2,8 @@ package com.decliquiz.decliquiz.controller;
 
 import com.decliquiz.decliquiz.dto.ParticipantDTO;
 import com.decliquiz.decliquiz.dto.SessionResponseDTO;
+import com.decliquiz.decliquiz.entity.JoinMessage;
+import com.decliquiz.decliquiz.entity.Participant;
 import com.decliquiz.decliquiz.entity.Session;
 import com.decliquiz.decliquiz.entity.SlideMessage;
 import com.decliquiz.decliquiz.service.SessionService;
@@ -55,7 +57,7 @@ public class SessionController {
         if (session.getParticipants() != null) {
             dto.setParticipants(
                     session.getParticipants().stream()
-                            .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore()))
+                            .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
                             .toList()
             );
         }
@@ -79,6 +81,7 @@ public class SessionController {
         if (session.getQuiz() != null) {
             dto.setQuizId(session.getQuiz().getId());
             dto.setQuizTitle(session.getQuiz().getTitle());
+
         }
 
         if (session.getInstructor() != null) {
@@ -89,7 +92,7 @@ public class SessionController {
         if (session.getParticipants() != null) {
             dto.setParticipants(
                     session.getParticipants().stream()
-                            .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore()))
+                            .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
                             .toList()
             );
         }
@@ -113,6 +116,18 @@ public class SessionController {
         }
 
         messagingTemplate.convertAndSend("/topic/slide/" + message.getCode(), message);
+    }
+    @MessageMapping("/join") // étudiant envoie ici
+    public void joinSession(JoinMessage message) {
+        // message contient : accessCode, name, avatar
+        Participant participant = sessionService.addParticipantToSession(
+                message.getAccessCode(), message.getName(), message.getAvatar()
+        );
+
+        // Broadcast à tous les clients connectés à cette session
+        messagingTemplate.convertAndSend(
+                "/topic/session/" + message.getAccessCode() + "/participants",
+                new ParticipantDTO(participant)       );
     }
 
 }
