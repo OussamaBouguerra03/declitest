@@ -25,7 +25,8 @@ public class ParticipantController {
                 participant.getId(),
                 participant.getName(),
                 participant.getScore(),
-                participant.getSession().getId()
+                participant.getSession().getId(),
+                participant.getAvatar()
         );
 
         return ResponseEntity.ok(response);

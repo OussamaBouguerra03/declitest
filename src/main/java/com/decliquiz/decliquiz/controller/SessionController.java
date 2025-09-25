@@ -67,7 +67,9 @@ public class SessionController {
                                     p.getId(),
                                     p.getName(),
                                     p.getScore(),
-                                    p.getSession() != null ? p.getSession().getId() : null
+                                    p.getSession() != null ? p.getSession().getId() : null,
+                                    p.getAvatar()
+
                             ))
 
                             .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
@@ -120,7 +122,8 @@ public class SessionController {
                                     p.getId(),
                                     p.getName(),
                                     p.getScore(),
-                                    p.getSession() != null ? p.getSession().getId() : null
+                                    p.getSession() != null ? p.getSession().getId() : null,
+                                    p.getAvatar()
                             ))
                             .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
                             .toList()
@@ -147,7 +150,7 @@ public class SessionController {
 
         messagingTemplate.convertAndSend("/topic/slide/" + message.getCode(), message);
     }
-}
+
 
     @MessageMapping("/join") // étudiant envoie ici
     public void joinSession(JoinMessage message) {
