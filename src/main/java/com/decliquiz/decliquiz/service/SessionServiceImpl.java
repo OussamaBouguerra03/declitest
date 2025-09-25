@@ -8,10 +8,13 @@ import com.decliquiz.decliquiz.repository.AccessCodeRepository;
 import com.decliquiz.decliquiz.repository.QuizRepository;
 import com.decliquiz.decliquiz.repository.SessionRepository;
 import com.decliquiz.decliquiz.repository.UserRepository;
+import com.decliquiz.decliquiz.entity.*;
+import com.decliquiz.decliquiz.repository.*;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Optional;
 
 @Service
@@ -27,6 +30,8 @@ public class SessionServiceImpl implements SessionService {
     private UserRepository userRepository;
     @Autowired
     private AccessCodeRepository accessCodeRepository;
+    @Autowired
+    private ParticipantRepository participantRepository;
     @Override
     @Transactional
     public Session startSession(String accessCode, Long instructorId) {
@@ -70,4 +75,30 @@ public class SessionServiceImpl implements SessionService {
     public Session saveSession(Session session) {
         return sessionRepository.save(session);
     }
+    @Override
+    public Participant addParticipantToSession(String accessCode, String name, String avatar) {
+
+        // Récupération de la session
+        Session session = sessionRepository.findByAccessCode(accessCode)
+                .orElseThrow(() -> new RuntimeException("Session not found"));
+
+        // Création du participant
+        Participant participant = new Participant();
+        participant.setName(name);
+        participant.setAvatar(avatar);
+        participant.setScore(0);
+        participant.setSession(session);
+
+        // Sauvegarde du participant
+        participantRepository.save(participant);
+
+        // Ajout à la liste de participants de la session
+        if (session.getParticipants() == null) {
+            session.setParticipants(new ArrayList<>());
+        }
+        session.getParticipants().add(participant);
+
+        return participant;
+    }
+
 }
