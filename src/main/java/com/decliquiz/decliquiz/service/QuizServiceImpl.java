@@ -1,7 +1,9 @@
 package com.decliquiz.decliquiz.service;
 
+import com.decliquiz.decliquiz.dto.QuestionDto;
 import com.decliquiz.decliquiz.dto.QuizDto;
 import com.decliquiz.decliquiz.dto.QuizWithCodeDto;
+import com.decliquiz.decliquiz.dto.QuizWithQuestionsDto;
 import com.decliquiz.decliquiz.entity.*;
 import com.decliquiz.decliquiz.repository.AccessCodeRepository;
 import com.decliquiz.decliquiz.repository.QuestionRepository;
@@ -60,35 +62,49 @@ public class QuizServiceImpl implements QuizService {
 
     // 🟢 API 2: Save Quiz dans DB
     @Override
-    public Quiz saveQuiz(Quiz quiz, Long instructorId) {
-        //  instructor
-        User instructor = userRepository.findById(instructorId)
+    public Quiz saveQuiz(QuizDto quizDto) {
+        User instructor = userRepository.findById(quizDto.getInstructorId())
                 .orElseThrow(() -> new RuntimeException("Instructor not found"));
 
+        Quiz quiz = new Quiz();
+        quiz.setTitle(quizDto.getTitle());
+        quiz.setCreatedAt(LocalDateTime.now());
+        quiz.setLastAccessedAt(LocalDateTime.now());
 
-        for (Question q : quiz.getQuestions()) {
-            q.setQuiz(quiz);
+        // Transformer QuestionDto en Question et lier au quiz
+        List<Question> questions = new ArrayList<>();
+        if (quizDto.getQuestions() != null) {
+            for (QuestionDto qDto : quizDto.getQuestions()) {
+                Question q = new Question();
+                q.setText(qDto.getText());
+                q.setType(qDto.getType());
+                q.setOptions(qDto.getOptions());
+                q.setCorrectAnswer(qDto.getCorrectAnswer());
+                q.setDurationSeconds(qDto.getDurationSeconds());
+                q.setMaxPoints(qDto.getMaxPoints());
+
+                q.setQuiz(quiz); // lien bidirectionnel
+                questions.add(q);
+            }
         }
+        quiz.setQuestions(questions);
 
-        // 1️⃣ Save quiz (to get ID)
         Quiz savedQuiz = quizRepository.save(quiz);
 
-        // 2️⃣ Generate random 3 letters
-        String randomLetters = generateRandomLetters(3);
-
-        // 3️⃣ Build code like "15ABC"
-        String code = savedQuiz.getId() + randomLetters;
-
-        AccessCode accessCode = AccessCode.builder()
-                .code(code)
-                .quiz(savedQuiz)
-                .instructeur(instructor)
-                .build();
+        String code = savedQuiz.getId() + generateRandomLetters(3);
+        AccessCode accessCode = new AccessCode();
+        accessCode.setCode(code);
+        accessCode.setQuiz(savedQuiz);
+        accessCode.setInstructeur(instructor);
 
         accessCodeRepository.save(accessCode);
+        savedQuiz.getAccessCodes().add(accessCode);
 
-        return savedQuiz;
+        return quizRepository.save(savedQuiz);
     }
+
+
+
     private String generateRandomLetters(int length) {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         StringBuilder sb = new StringBuilder();
@@ -125,21 +141,25 @@ public class QuizServiceImpl implements QuizService {
     }
 
 
-    // ✅ autres méthodes DB
     @Override
     public List<QuizDto> getAllQuizzes() {
         return quizRepository.findAll().stream()
                 .map(q -> {
-                    String code = accessCodeRepository.findByQuizId(q.getId())
-                            .map(ac -> ac.getCode())
-                            .orElse(null);
+                    // On récupère le premier code (ou null s'il n'y en a pas)
+                    String code = q.getAccessCodes().isEmpty() ? null : q.getAccessCodes().get(0).getCode();
+
+                    // Récupérer l'instructeur du premier code
+                    Long instructorId = (q.getAccessCodes().isEmpty() || q.getAccessCodes().get(0).getInstructeur() == null)
+                            ? null
+                            : q.getAccessCodes().get(0).getInstructeur().getId();
 
                     return new QuizDto(
                             q.getId(),
                             q.getTitle(),
                             q.getCreatedAt(),
                             q.getLastAccessedAt(),
-                            code
+                            code,
+                            instructorId
                     );
                 })
                 .toList();
@@ -150,11 +170,12 @@ public class QuizServiceImpl implements QuizService {
         Optional<Quiz> optionalQuiz = quizRepository.findById(id);
         optionalQuiz.ifPresent(quiz -> {
             quiz.setLastAccessedAt(LocalDateTime.now());
-            quizRepository.save(quiz); // update lastAccessedAt
+            quizRepository.save(quiz);
         });
 
         return optionalQuiz.map(quiz -> {
-            String code = (quiz.getAccessCode() != null) ? quiz.getAccessCode().getCode() : null;
+            // On renvoie le premier code pour compatibilité
+            String code = quiz.getAccessCodes().isEmpty() ? null : quiz.getAccessCodes().get(0).getCode();
             return new QuizWithCodeDto(
                     quiz.getId(),
                     quiz.getTitle(),
@@ -165,26 +186,27 @@ public class QuizServiceImpl implements QuizService {
             );
         });
     }
-
-
     @Override
     public void deleteQuizById(Long id) {
         quizRepository.deleteById(id);
     }
+
     @Override
     public List<QuizDto> getAllQuizzesSortedByLastAccessed() {
         return quizRepository.findAllByLastAccessedAtIsNotNullOrderByLastAccessedAtDesc().stream()
                 .map(q -> {
-                    String code = accessCodeRepository.findByQuizId(q.getId())
-                            .map(ac -> ac.getCode())
-                            .orElse(null);
+                    String code = q.getAccessCodes().isEmpty() ? null : q.getAccessCodes().get(0).getCode();
+                    Long instructorId = (q.getAccessCodes().isEmpty() || q.getAccessCodes().get(0).getInstructeur() == null)
+                            ? null
+                            : q.getAccessCodes().get(0).getInstructeur().getId();
 
                     return new QuizDto(
                             q.getId(),
                             q.getTitle(),
                             q.getCreatedAt(),
                             q.getLastAccessedAt(),
-                            code
+                            code,
+                            instructorId
                     );
                 })
                 .toList();
@@ -196,7 +218,6 @@ public class QuizServiceImpl implements QuizService {
 
         return optionalCode.map(accessCode -> {
             Quiz quiz = accessCode.getQuiz();
-            // تحديث lastAccessedAt
             quiz.setLastAccessedAt(LocalDateTime.now());
             quizRepository.save(quiz);
 
@@ -206,8 +227,9 @@ public class QuizServiceImpl implements QuizService {
                     quiz.getQuestions(),
                     quiz.getCreatedAt(),
                     quiz.getLastAccessedAt(),
-                    accessCode.getCode() // هنا نرجع الكود ك string
+                    accessCode.getCode()
             );
         });
     }
+
 }

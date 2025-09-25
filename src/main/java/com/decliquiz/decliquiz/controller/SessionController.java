@@ -11,15 +11,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
-import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/sessions")
 public class SessionController {
-    private final SimpMessagingTemplate messagingTemplate;
 
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Autowired
     private SessionService sessionService;
@@ -41,8 +40,14 @@ public class SessionController {
         dto.setStartedAt(session.getStartedAt());
         dto.setCurrentSlide(session.getCurrentSlide());
 
-        dto.setAccessCode(session.getQuiz() != null && session.getQuiz().getAccessCode() != null
-                ? session.getQuiz().getAccessCode().getCode() : null);
+        // ✅ Adaptation AccessCode pour @OneToMany
+        dto.setAccessCode(
+                session.getQuiz() != null &&
+                        session.getQuiz().getAccessCodes() != null &&
+                        !session.getQuiz().getAccessCodes().isEmpty()
+                        ? session.getQuiz().getAccessCodes().get(0).getCode()
+                        : null
+        );
 
         if (session.getQuiz() != null) {
             dto.setQuizId(session.getQuiz().getId());
@@ -57,13 +62,24 @@ public class SessionController {
         if (session.getParticipants() != null) {
             dto.setParticipants(
                     session.getParticipants().stream()
+
+                            .map(p -> new ParticipantDTO(
+                                    p.getId(),
+                                    p.getName(),
+                                    p.getScore(),
+                                    p.getSession() != null ? p.getSession().getId() : null
+                            ))
+
                             .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
+
                             .toList()
             );
         }
 
+
         return ResponseEntity.ok(dto);
     }
+
     @GetMapping("/by-code")
     public ResponseEntity<SessionResponseDTO> getSessionByAccessCode(
             @RequestParam String accessCode) {
@@ -75,8 +91,15 @@ public class SessionController {
         dto.setActive(session.isActive());
         dto.setStartedAt(session.getStartedAt());
         dto.setCurrentSlide(session.getCurrentSlide());
-        dto.setAccessCode(session.getQuiz() != null && session.getQuiz().getAccessCode() != null
-                ? session.getQuiz().getAccessCode().getCode() : null);
+
+        // ✅ Adaptation AccessCode pour @OneToMany
+        dto.setAccessCode(
+                session.getQuiz() != null &&
+                        session.getQuiz().getAccessCodes() != null &&
+                        !session.getQuiz().getAccessCodes().isEmpty()
+                        ? session.getQuiz().getAccessCodes().get(0).getCode()
+                        : null
+        );
 
         if (session.getQuiz() != null) {
             dto.setQuizId(session.getQuiz().getId());
@@ -92,6 +115,13 @@ public class SessionController {
         if (session.getParticipants() != null) {
             dto.setParticipants(
                     session.getParticipants().stream()
+
+                            .map(p -> new ParticipantDTO(
+                                    p.getId(),
+                                    p.getName(),
+                                    p.getScore(),
+                                    p.getSession() != null ? p.getSession().getId() : null
+                            ))
                             .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
                             .toList()
             );
@@ -99,24 +129,26 @@ public class SessionController {
 
         return ResponseEntity.ok(dto);
     }
-    @MessageMapping("/answer") // client send here
-    @SendTo("/topic/scores")   // all clients wait
-    public String processAnswer(String message) {
 
+    @MessageMapping("/answer")
+    @SendTo("/topic/scores")
+    public String processAnswer(String message) {
         return "Received answer: " + message;
     }
 
     @MessageMapping("/slideChange")
     public void slideChange(SlideMessage message) {
-        // message.getCode() et message.getCurrentSlide()
-        Session session = sessionService.getSessionByAccessCode(message.getCode()); // récupère la session depuis l'accessCode
+        // Récupérer la session depuis l'AccessCode
+        Session session = sessionService.getSessionByAccessCode(message.getCode());
         if (session != null) {
             session.setCurrentSlide(message.getCurrentSlide());
-            sessionService.saveSession(session); // sauvegarde la session
+            sessionService.saveSession(session);
         }
 
         messagingTemplate.convertAndSend("/topic/slide/" + message.getCode(), message);
     }
+}
+
     @MessageMapping("/join") // étudiant envoie ici
     public void joinSession(JoinMessage message) {
         // message contient : accessCode, name, avatar

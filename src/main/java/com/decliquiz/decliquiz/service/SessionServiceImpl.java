@@ -1,5 +1,13 @@
 package com.decliquiz.decliquiz.service;
 
+import com.decliquiz.decliquiz.entity.AccessCode;
+import com.decliquiz.decliquiz.entity.Quiz;
+import com.decliquiz.decliquiz.entity.Session;
+import com.decliquiz.decliquiz.entity.User;
+import com.decliquiz.decliquiz.repository.AccessCodeRepository;
+import com.decliquiz.decliquiz.repository.QuizRepository;
+import com.decliquiz.decliquiz.repository.SessionRepository;
+import com.decliquiz.decliquiz.repository.UserRepository;
 import com.decliquiz.decliquiz.entity.*;
 import com.decliquiz.decliquiz.repository.*;
 import jakarta.transaction.Transactional;
@@ -25,13 +33,15 @@ public class SessionServiceImpl implements SessionService {
     @Autowired
     private ParticipantRepository participantRepository;
     @Override
+    @Transactional
     public Session startSession(String accessCode, Long instructorId) {
-        Quiz quiz = quizRepository.findByAccessCode_Code(accessCode)
-                .orElseThrow(() -> new RuntimeException("Quiz not found with code " + accessCode));
+        AccessCode accessCodeEntity = accessCodeRepository.findByCode(accessCode)
+                .orElseThrow(() -> new RuntimeException("Access code not found: " + accessCode));
+
+        Quiz quiz = accessCodeEntity.getQuiz();
 
         User instructor = userRepository.findById(instructorId)
                 .orElseThrow(() -> new RuntimeException("Instructor not found"));
-
 
         Optional<Session> existing = sessionRepository.findByQuizIdAndActiveTrue(quiz.getId());
         if (existing.isPresent()) {
@@ -48,18 +58,19 @@ public class SessionServiceImpl implements SessionService {
 
         return sessionRepository.save(session);
     }
+
+
     @Override
     public Session getSessionByAccessCode(String accessCode) {
-        Quiz quiz = quizRepository.findByAccessCode_Code(accessCode)
-                .orElseThrow(() -> new RuntimeException("Quiz not found with code " + accessCode));
+        AccessCode accessCodeEntity = accessCodeRepository.findByCode(accessCode)
+                .orElseThrow(() -> new RuntimeException("Access code not found: " + accessCode));
 
-        Optional<Session> existing = sessionRepository.findByQuizIdAndActiveTrue(quiz.getId());
-        if (existing.isPresent()) {
-            return existing.get();
-        } else {
-            throw new RuntimeException("No active session found for this quiz");
-        }
+        Quiz quiz = accessCodeEntity.getQuiz();
+
+        return sessionRepository.findByQuizIdAndActiveTrue(quiz.getId())
+                .orElseThrow(() -> new RuntimeException("No active session found for this quiz"));
     }
+
     @Override
     public Session saveSession(Session session) {
         return sessionRepository.save(session);

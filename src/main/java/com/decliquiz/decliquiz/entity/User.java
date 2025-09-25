@@ -21,6 +21,7 @@ public class User
     @Enumerated(EnumType.STRING) // Stocke le nom de l'enum au lieu de l'ordinal
     @Column(nullable = false)
     private Role role;
-    @OneToMany(mappedBy = "instructeur", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy="instructeur")
     private List<AccessCode> accessCodes = new ArrayList<>();
+
 }
