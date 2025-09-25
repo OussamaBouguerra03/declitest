@@ -1,5 +1,7 @@
 package com.decliquiz.decliquiz.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -9,6 +11,7 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class Participant {
 
     @Id
@@ -17,13 +20,15 @@ public class Participant {
 
     private String name;
 
+    private String avatar;
+
     private int score;
 
     // Relation vers la session
     @ManyToOne
     @JoinColumn(name = "session_id")
+    @JsonManagedReference
     private Session session;
 
-    @OneToMany(mappedBy = "participant", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Reponse> reponses;
+
 }
