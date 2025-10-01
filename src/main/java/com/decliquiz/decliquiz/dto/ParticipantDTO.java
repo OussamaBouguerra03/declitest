@@ -3,8 +3,8 @@ package com.decliquiz.decliquiz.dto;
 import com.decliquiz.decliquiz.entity.Participant;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-@Data
 @AllArgsConstructor
+@Data
 public class ParticipantDTO {
     private Long id;
     private String name;
@@ -24,4 +24,6 @@ public class ParticipantDTO {
         this.avatar = participant.getAvatar();
         this.sessionId = participant.getSession() != null ? participant.getSession().getId() : null;
     }
+
+
 }
