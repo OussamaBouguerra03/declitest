@@ -64,6 +64,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/sounds/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/questions/**").permitAll()
+                        .requestMatchers("/api/answers/**").permitAll()
+                        .requestMatchers("/api/answers/byQuestion/**").permitAll() // 🔹 autoriser l’accès
                         .requestMatchers("/api/user/**").permitAll()
                         .requestMatchers("/api/sessions/**").permitAll()
                         .requestMatchers("/api/instructor/**").hasRole("INSTRUCTOR")

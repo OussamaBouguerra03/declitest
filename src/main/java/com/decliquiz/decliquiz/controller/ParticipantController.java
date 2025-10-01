@@ -25,6 +25,7 @@ public class ParticipantController {
                 participant.getId(),
                 participant.getName(),
                 participant.getScore(),
+                participant.getSession().getId().toString()
                 participant.getSession().getId(),
                 participant.getAvatar()
         );
