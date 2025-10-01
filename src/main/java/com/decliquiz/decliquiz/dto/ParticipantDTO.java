@@ -9,7 +9,6 @@ public class ParticipantDTO {
     private Long id;
     private String name;
     private int score;
-    private Long sessionId; // obligatoire pour créer un participant
     private Long sessionId;
     private String avatar;
     public ParticipantDTO(Long id, String name, int score, String avatar) {

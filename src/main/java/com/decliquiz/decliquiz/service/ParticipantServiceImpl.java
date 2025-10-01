@@ -1,5 +1,6 @@
 package com.decliquiz.decliquiz.service;
 
+import com.decliquiz.decliquiz.dto.ParticipantDTO;
 import com.decliquiz.decliquiz.entity.Participant;
 import com.decliquiz.decliquiz.entity.Session;
 import com.decliquiz.decliquiz.repository.ParticipantRepository;
@@ -29,4 +30,16 @@ public class ParticipantServiceImpl implements ParticipantService {
 
         return participantRepository.save(participant);
     }
+    @Override
+    public ParticipantDTO updateParticipantScore(String sessionCode, String participantName, int pointsToAdd) {
+        Participant participant = participantRepository
+                .findByNameAndSession_AccessCode(participantName, sessionCode)
+                .orElseThrow(() -> new RuntimeException("Participant introuvable"));
+
+        participant.setScore(participant.getScore() + pointsToAdd);
+        participantRepository.save(participant);
+
+        return new ParticipantDTO(participant);
+    }
+
 }
