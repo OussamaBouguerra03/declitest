@@ -61,6 +61,11 @@ public class QuizController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
+    @PostMapping("/reset/{sessionId}")
+    public ResponseEntity<Void> resetQuiz(@PathVariable Long sessionId) {
+        quizService.resetQuiz(sessionId);
+        return ResponseEntity.ok().build();
+    }
 
     // ✅ DELETE
     @DeleteMapping("/{id}")

@@ -14,5 +14,5 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
     Optional<Session> findByAccessCode(String accessCode);
     @Query("SELECT s FROM Session s LEFT JOIN FETCH s.participants WHERE s.accessCode = :code")
     Session findByAccessCodeWithParticipants(@Param("code") String code);
-
+    void deleteByQuizId(Long quizId);
 }

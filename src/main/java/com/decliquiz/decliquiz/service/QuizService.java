@@ -24,4 +24,6 @@ public interface QuizService {
     void deleteQuizById(Long id);
 
     Optional<QuizWithCodeDto> getQuizByAccessCode(String code); // Retourne le quiz par code
+    void resetQuiz(Long sessionId);
+
 }
