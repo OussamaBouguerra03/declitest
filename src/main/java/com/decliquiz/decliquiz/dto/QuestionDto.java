@@ -17,4 +17,5 @@ public class QuestionDto {
     private String correctAnswer;
     private int durationSeconds;
     private int maxPoints;
+    private String imageUrl;
 }

@@ -5,12 +5,10 @@ import com.decliquiz.decliquiz.dto.QuizDto;
 import com.decliquiz.decliquiz.dto.QuizWithCodeDto;
 import com.decliquiz.decliquiz.dto.QuizWithQuestionsDto;
 import com.decliquiz.decliquiz.entity.*;
-import com.decliquiz.decliquiz.repository.AccessCodeRepository;
-import com.decliquiz.decliquiz.repository.QuestionRepository;
-import com.decliquiz.decliquiz.repository.QuizRepository;
-import com.decliquiz.decliquiz.repository.UserRepository;
+import com.decliquiz.decliquiz.repository.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -34,8 +32,12 @@ public class QuizServiceImpl implements QuizService {
     private AccessCodeRepository accessCodeRepository;
     @Autowired
     private UserRepository userRepository;
-
-
+    @Autowired
+    private AnswerRepository answerRepository;
+    @Autowired
+    private ParticipantRepository participantRepository;
+    @Autowired
+    private SessionRepository sessionRepository;
     // 🟢 API 1: Build quiz depuis JSON (NON sauvegardé)
     @Override
     public Quiz buildQuizFromJson(String title) {
@@ -114,6 +116,37 @@ public class QuizServiceImpl implements QuizService {
         }
         return sb.toString();
     }
+
+    @Transactional
+    public void resetQuiz(Long sessionId) {
+        // 1. Récupérer la session
+        Session session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new RuntimeException("Session introuvable"));
+
+        // 2. Supprimer toutes les réponses de tous les participants
+        for (Participant p : session.getParticipants()) {
+            answerRepository.deleteAllByParticipant(p);
+        }
+
+        // 3. Supprimer les participants eux-mêmes
+        participantRepository.deleteAll(session.getParticipants()); // supprime de la base
+
+        // 4. Réinitialiser la session
+        session.getParticipants().clear(); // pour être cohérent côté objet
+        session.setCurrentSlide(0);
+        session.setStartedAt(LocalDateTime.now());
+        session.setActive(true);
+        sessionRepository.save(session);
+
+        // 5. Mettre à jour le quiz lié
+        Quiz quiz = session.getQuiz();
+        if (quiz != null) {
+            quiz.setLastAccessedAt(LocalDateTime.now());
+            quizRepository.save(quiz);
+        }
+    }
+
+
 
     // ✅ Get random questions
     private List<Question> getRandomQuestionsFromNode(JsonNode questionsNode, int count) {

@@ -62,7 +62,9 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/sounds/**").permitAll()
+                        .requestMatchers("/v1/predictions/**").permitAll()  // <-- ici le leading slash
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/quizzes/*/reset").permitAll()  // ou permitAll() temporairement
                         .requestMatchers("/api/questions/**").permitAll()
                         .requestMatchers("/api/answers/**").permitAll()
                         .requestMatchers("/api/answers/byQuestion/**").permitAll() // 🔹 autoriser l’accès
