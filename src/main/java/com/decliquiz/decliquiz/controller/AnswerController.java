@@ -13,7 +13,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/answers")
@@ -113,10 +115,17 @@ public class AnswerController {
                     points
             );
 
-            // Envoyer le score mis à jour via WebSocket
+            // 🔹 ENVOI LIVE DE LA RÉPONSE AU FRONT INSTRUCTEUR
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("playerName", message.getPlayerName());
+            payload.put("answer", message.getAnswer());
+            payload.put("questionIndex", message.getQuestionIndex());
+            payload.put("points", points);
+
+            // Topic spécifique pour les réponses en live
             messagingTemplate.convertAndSend(
-                    "/topic/session/" + message.getCode() + "/participants",
-                    participantDTO
+                    "/topic/session/" + message.getCode() + "/answers",
+                    payload
             );
 
             // Créer un DTO simplifié pour renvoyer au frontend
