@@ -44,27 +44,21 @@ public class AnswerController {
 
             List<AnswerDTO> answerDTOs = answers.stream()
                     .map(a -> {
-                        int points = 0;
-
-                        if (a.getQuestion() != null && a.getAnswer() != null &&
-                                a.getAnswer().equals(a.getQuestion().getCorrectAnswer())) {
-
-                            // Récupérer le participant
-                            Participant participant = a.getParticipant();
-
-
-                        }
+                        int questionPoints = (a.getPoints() != null) ? a.getPoints() : 0;
+                        int totalScore = (a.getParticipant() != null) ? a.getParticipant().getScore() : 0;
 
                         return new AnswerDTO(
                                 a.getParticipant() != null ? a.getParticipant().getName() : "Inconnu",
                                 a.getQuestionIndex(),
                                 a.getAnswer(),
-                                points
+                                questionPoints,
+                                totalScore // ✅ envoyer le totalScore
                         );
                     })
                     .toList();
 
             return ResponseEntity.ok(answerDTOs);
+
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.badRequest().body(null);
@@ -74,72 +68,41 @@ public class AnswerController {
     @PostMapping
     public ResponseEntity<?> submitAnswer(@RequestBody AnswerMessage message) {
         try {
-            // Log des données reçues
-            System.out.println("=== Réception d'une réponse ===");
-            System.out.println("Code session: " + message.getCode());
-            System.out.println("Participant: " + message.getPlayerName());
-            System.out.println("Index question: " + message.getQuestionIndex());
-            System.out.println("Réponse choisie: " + message.getAnswer());
-
-            // Sauvegarder la réponse
             Answer savedAnswer = answerService.saveAnswer(message);
 
-            // Log simplifié de la réponse sauvegardée
-            System.out.println("Réponse sauvegardée en DB :");
-            System.out.println("ID Answer: " + savedAnswer.getId());
-            System.out.println("Participant: " + (savedAnswer.getParticipant() != null ? savedAnswer.getParticipant().getName() : "null"));
-            System.out.println("Question: " + (savedAnswer.getQuestion() != null ? savedAnswer.getQuestion().getText() : "null"));
-            System.out.println("Réponse: " + savedAnswer.getAnswer());
+            Participant participant = savedAnswer.getParticipant();
+            int questionPoints = savedAnswer.getPoints() != null ? savedAnswer.getPoints() : 0;
 
-            // Calculer les points
-            int points = 0;
-            if (savedAnswer.getQuestion() != null &&
-                    savedAnswer.getAnswer().equals(savedAnswer.getQuestion().getCorrectAnswer())) {
-
-                int frozenTime = message.getTimeLeft(); // temps restant envoyé par le front
-
-                if (frozenTime >= 25) points = 99;
-                else if (frozenTime >= 20) points = 79;
-                else if (frozenTime >= 15) points = 59;
-                else if (frozenTime >= 10) points = 39;
-                else if (frozenTime >= 5)  points = 19;
-                else if (frozenTime >= 1)  points = 9;
-                else points = 0;
-            }
-
-
-            // Mettre à jour le score du participant
-            ParticipantDTO participantDTO = participantService.updateParticipantScore(
-                    message.getCode(),
-                    message.getPlayerName(),
-                    points
-            );
-
-            // 🔹 ENVOI LIVE DE LA RÉPONSE AU FRONT INSTRUCTEUR
+            // 🔹 Broadcast WebSocket → déjà bon, tu envoies totalScore ✅
             Map<String, Object> payload = new HashMap<>();
-            payload.put("playerName", message.getPlayerName());
-            payload.put("answer", message.getAnswer());
-            payload.put("questionIndex", message.getQuestionIndex());
-            payload.put("points", points);
-
-            // Topic spécifique pour les réponses en live
+            payload.put("playerName", participant.getName());
+            payload.put("answer", savedAnswer.getAnswer());
+            payload.put("questionIndex", savedAnswer.getQuestionIndex());
+            payload.put("questionPoints", questionPoints);
+            payload.put("totalScore", participant.getScore());
             messagingTemplate.convertAndSend(
                     "/topic/session/" + message.getCode() + "/answers",
                     payload
             );
 
-            // Créer un DTO simplifié pour renvoyer au frontend
+            // ✅ Réponse HTTP enrichie avec totalScore
             AnswerDTO answerDTO = new AnswerDTO(
-                    savedAnswer.getParticipant().getName(),
+                    participant.getName(),
                     savedAnswer.getQuestionIndex(),
                     savedAnswer.getAnswer(),
-                    points
+                    questionPoints,
+                    participant.getScore() // ✅ totalScore
             );
 
             return ResponseEntity.ok(answerDTO);
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.badRequest().body("Erreur lors de l'enregistrement de la réponse : " + e.getMessage());
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Erreur lors de l'enregistrement de la réponse"));
         }
     }
 

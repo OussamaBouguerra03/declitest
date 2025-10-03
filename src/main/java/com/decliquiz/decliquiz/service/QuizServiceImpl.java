@@ -119,26 +119,21 @@ public class QuizServiceImpl implements QuizService {
 
     @Transactional
     public void resetQuiz(Long sessionId) {
-        // 1. Récupérer la session
         Session session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new RuntimeException("Session introuvable"));
 
-        // 2. Supprimer toutes les réponses de tous les participants
-        for (Participant p : session.getParticipants()) {
-            answerRepository.deleteAllByParticipant(p);
+        List<Participant> participants = new ArrayList<>(session.getParticipants());
+        if (!participants.isEmpty()) {
+            answerRepository.deleteAllByParticipantIn(participants); // ✅ Utilise answerRepository
+            participantRepository.deleteAll(participants);
         }
 
-        // 3. Supprimer les participants eux-mêmes
-        participantRepository.deleteAll(session.getParticipants()); // supprime de la base
-
-        // 4. Réinitialiser la session
-        session.getParticipants().clear(); // pour être cohérent côté objet
+        session.getParticipants().clear();
         session.setCurrentSlide(0);
         session.setStartedAt(LocalDateTime.now());
         session.setActive(true);
         sessionRepository.save(session);
 
-        // 5. Mettre à jour le quiz lié
         Quiz quiz = session.getQuiz();
         if (quiz != null) {
             quiz.setLastAccessedAt(LocalDateTime.now());
