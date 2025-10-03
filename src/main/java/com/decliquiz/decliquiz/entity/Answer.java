@@ -16,7 +16,7 @@ public class Answer {
 
     private String answer;        // réponse choisie par le participant
     private Integer questionIndex; // l’index ou l’ID de la question
-
+    private Integer points;
     @ManyToOne
     @JoinColumn(name = "participant_id")
     private Participant participant;

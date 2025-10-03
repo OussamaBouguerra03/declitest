@@ -4,6 +4,8 @@ import com.decliquiz.decliquiz.entity.Participant;
 import com.decliquiz.decliquiz.entity.Session;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -16,5 +18,7 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
     List<Participant> findBySession(Session session);
     @Transactional
     void deleteAllBySession(Session session);
+    // ✅ Méthode existante
+
 
 }

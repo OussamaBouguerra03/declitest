@@ -11,5 +11,5 @@ public class AnswerMessage {
     private String playerName; // nom du participant
     private String answer;     // réponse choisie
     private Integer questionIndex;
-    private int timeLeft;
+    private Integer timeLeft;
 }
