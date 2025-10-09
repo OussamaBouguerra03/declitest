@@ -64,14 +64,14 @@ public class SecurityConfig {
                         .requestMatchers("/api/sounds/**").permitAll()
                         .requestMatchers("/v1/predictions/**").permitAll()  // <-- ici le leading slash
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/quizzes/*/reset").permitAll()  // ou permitAll() temporairement
-                        .requestMatchers("/api/questions/**").permitAll()
-                        .requestMatchers("/api/answers/**").permitAll()
-                        .requestMatchers("/api/answers/byQuestion/**").permitAll() // 🔹 autoriser l’accès
-                        .requestMatchers("/api/user/**").permitAll()
-                        .requestMatchers("/api/sessions/**").permitAll()
+                        .requestMatchers("/api/quizzes/*/reset").hasRole("INSTRUCTOR")
+                        .requestMatchers("/api/questions/**").hasRole("INSTRUCTOR")
+                        .requestMatchers("/api/answers/**").hasRole("INSTRUCTOR")
+                        .requestMatchers("/api/answers/byQuestion/**").hasRole("INSTRUCTOR")
+                        .requestMatchers("/api/user/**").hasRole("ADMIN")
+                        .requestMatchers("/api/sessions/**").hasRole("INSTRUCTOR")
                         .requestMatchers("/api/instructor/**").hasRole("INSTRUCTOR")
-                        .requestMatchers("/api/quizzes/**").permitAll()
+                        .requestMatchers("/api/quizzes/**").hasRole("INSTRUCTOR")
                         .anyRequest().authenticated()
                 )
                 .authenticationProvider(authenticationProvider())
