@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -41,6 +42,10 @@ public class Question {
     @JoinColumn(name = "quiz_id")
     @JsonBackReference(value = "quiz-questions")
     private Quiz quiz;
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    @Builder.Default
+    private List<Answer> answers = new ArrayList<>();
 
 
 

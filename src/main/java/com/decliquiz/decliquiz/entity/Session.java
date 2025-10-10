@@ -1,5 +1,6 @@
 package com.decliquiz.decliquiz.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
@@ -26,9 +27,7 @@ public class Session {
 
     private LocalDateTime startedAt;
 
-    @ManyToOne
-    @JoinColumn(name = "quiz_id")
-    private Quiz quiz;
+
 
     @ManyToOne
     @JoinColumn(name = "instructor_id")
@@ -36,7 +35,10 @@ public class Session {
 
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Participant> participants = new ArrayList<>();
-
+    @ManyToOne
+    @JoinColumn(name = "quiz_id")
+    @JsonBackReference(value = "quiz-sessions")  // ✅ Assurez-vous que cette ligne existe
+    private Quiz quiz;
 
     @PrePersist
     protected void onStart() {
