@@ -18,14 +18,8 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
 
     void deleteByQuizId(Long quizId);
 
-    @Query("SELECT s FROM Session s " +
-            "JOIN s.quiz q " +
-            "JOIN q.accessCodes ac " +
-            "WHERE ac.code = :code")
+    @Query("SELECT s FROM Session s JOIN s.quiz q JOIN q.accessCode ac WHERE ac.code = :code")
     Optional<Session> findByAccessCode(@Param("code") String code);
 
-    // ❌ SUPPRIMER TOUTES CES LIGNES - elles ne vont pas ici
-    // List<Answer> findBySession_AccessCodeAndQuestionIndex(String accessCode, Integer questionIndex);
-    // boolean existsByParticipantsIdAndQuestionId(Long participantId, Long questionId);
-    // void deleteAllByParticipantsIn(List<Participant> participants);
+
 }

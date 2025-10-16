@@ -100,7 +100,7 @@ public class QuizServiceImpl implements QuizService {
         accessCode.setInstructeur(instructor);
 
         accessCodeRepository.save(accessCode);
-        savedQuiz.getAccessCodes().add(accessCode);
+
 
         return quizRepository.save(savedQuiz);
     }
@@ -173,14 +173,15 @@ public class QuizServiceImpl implements QuizService {
     public List<QuizDto> getAllQuizzes() {
         return quizRepository.findAll().stream()
                 .map(q -> {
-                    // On récupère le premier code (ou null s'il n'y en a pas)
-                    String code = q.getAccessCodes().isEmpty() ? null : q.getAccessCodes().get(0).getCode();
+                    // On récupère l'AccessCode du quiz (1 seul par quiz maintenant)
+                    String code = q.getAccessCode() != null ? q.getAccessCode().getCode() : null;
 
-                    // Récupérer l'instructeur du premier code
-                    Long instructorId = (q.getAccessCodes().isEmpty() || q.getAccessCodes().get(0).getInstructeur() == null)
-                            ? null
-                            : q.getAccessCodes().get(0).getInstructeur().getId();
+                    // On récupère l'ID de l'instructeur associé à l'AccessCode, si présent
+                    Long instructorId = (q.getAccessCode() != null && q.getAccessCode().getInstructeur() != null)
+                            ? q.getAccessCode().getInstructeur().getId()
+                            : null;
 
+                    // On construit le DTO du quiz avec les informations nécessaires
                     return new QuizDto(
                             q.getId(),
                             q.getTitle(),
@@ -196,14 +197,16 @@ public class QuizServiceImpl implements QuizService {
     @Override
     public Optional<QuizWithCodeDto> getQuizById(Long id) {
         Optional<Quiz> optionalQuiz = quizRepository.findById(id);
+
         optionalQuiz.ifPresent(quiz -> {
             quiz.setLastAccessedAt(LocalDateTime.now());
             quizRepository.save(quiz);
         });
 
         return optionalQuiz.map(quiz -> {
-            // On renvoie le premier code pour compatibilité
-            String code = quiz.getAccessCodes().isEmpty() ? null : quiz.getAccessCodes().get(0).getCode();
+            // On récupère le code unique de l'AccessCode
+            String code = (quiz.getAccessCode() != null) ? quiz.getAccessCode().getCode() : null;
+
             return new QuizWithCodeDto(
                     quiz.getId(),
                     quiz.getTitle(),
@@ -221,13 +224,18 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public List<QuizDto> getAllQuizzesSortedByLastAccessed() {
+        // On récupère tous les quizzes qui ont été accédés, triés par date décroissante
         return quizRepository.findAllByLastAccessedAtIsNotNullOrderByLastAccessedAtDesc().stream()
                 .map(q -> {
-                    String code = q.getAccessCodes().isEmpty() ? null : q.getAccessCodes().get(0).getCode();
-                    Long instructorId = (q.getAccessCodes().isEmpty() || q.getAccessCodes().get(0).getInstructeur() == null)
-                            ? null
-                            : q.getAccessCodes().get(0).getInstructeur().getId();
+                    // On récupère le code unique de l'AccessCode (One-to-One)
+                    String code = (q.getAccessCode() != null) ? q.getAccessCode().getCode() : null;
 
+                    // On récupère l'id de l'instructeur lié à cet AccessCode
+                    Long instructorId = (q.getAccessCode() != null && q.getAccessCode().getInstructeur() != null)
+                            ? q.getAccessCode().getInstructeur().getId()
+                            : null;
+
+                    // On crée le DTO pour renvoyer les infos du quiz
                     return new QuizDto(
                             q.getId(),
                             q.getTitle(),

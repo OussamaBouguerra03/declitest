@@ -35,9 +35,11 @@ public class Session {
 
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<Participant> participants = new ArrayList<>();
-    @ManyToOne
+
+
+    @OneToOne
     @JoinColumn(name = "quiz_id")
-    @JsonBackReference(value = "quiz-sessions")  // ✅ Assurez-vous que cette ligne existe
+    @JsonBackReference(value = "quiz-sessions")
     private Quiz quiz;
 
     @PrePersist

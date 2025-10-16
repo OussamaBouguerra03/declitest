@@ -37,12 +37,9 @@ public class QuizController {
         QuizResponseDTO dto = new QuizResponseDTO();
         dto.setId(savedQuiz.getId());
         dto.setTitle(savedQuiz.getTitle());
-        dto.setAccessCodes(
-                savedQuiz.getAccessCodes()
-                        .stream()
-                        .map(ac -> ac.getCode())
-                        .toList()
-        );
+        if (savedQuiz.getAccessCode() != null) {
+            dto.setAccessCode(savedQuiz.getAccessCode().getCode());
+        }
 
         return ResponseEntity.ok(dto);
     }

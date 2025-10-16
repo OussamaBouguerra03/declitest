@@ -11,6 +11,7 @@ import java.util.List;
 public class QuizResponseDTO {
     private Long id;
     private String title;
-    private List<String> accessCodes;
+    private String accessCode;
+
 
 }

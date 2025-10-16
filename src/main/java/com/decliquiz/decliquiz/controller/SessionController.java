@@ -40,14 +40,10 @@ public class SessionController {
         dto.setStartedAt(session.getStartedAt());
         dto.setCurrentSlide(session.getCurrentSlide());
 
-        // ✅ Adaptation AccessCode pour @OneToMany
-        dto.setAccessCode(
-                session.getQuiz() != null &&
-                        session.getQuiz().getAccessCodes() != null &&
-                        !session.getQuiz().getAccessCodes().isEmpty()
-                        ? session.getQuiz().getAccessCodes().get(0).getCode()
-                        : null
-        );
+        // ✅ Avec One-to-One AccessCode, plus besoin de get(0)
+        dto.setAccessCode(session.getQuiz() != null && session.getQuiz().getAccessCode() != null
+                ? session.getQuiz().getAccessCode().getCode()
+                : null);
 
         if (session.getQuiz() != null) {
             dto.setQuizId(session.getQuiz().getId());
@@ -62,22 +58,15 @@ public class SessionController {
         if (session.getParticipants() != null) {
             dto.setParticipants(
                     session.getParticipants().stream()
-
                             .map(p -> new ParticipantDTO(
                                     p.getId(),
                                     p.getName(),
                                     p.getScore(),
-                                    p.getSession() != null ? p.getSession().getId() : null,
                                     p.getAvatar()
-
                             ))
-
-                            .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
-
                             .toList()
             );
         }
-
 
         return ResponseEntity.ok(dto);
     }
@@ -94,12 +83,9 @@ public class SessionController {
         dto.setStartedAt(session.getStartedAt());
         dto.setCurrentSlide(session.getCurrentSlide());
 
-        // ✅ Adaptation AccessCode pour @OneToMany
         dto.setAccessCode(
-                session.getQuiz() != null &&
-                        session.getQuiz().getAccessCodes() != null &&
-                        !session.getQuiz().getAccessCodes().isEmpty()
-                        ? session.getQuiz().getAccessCodes().get(0).getCode()
+                session.getQuiz() != null && session.getQuiz().getAccessCode() != null
+                        ? session.getQuiz().getAccessCode().getCode()
                         : null
         );
 

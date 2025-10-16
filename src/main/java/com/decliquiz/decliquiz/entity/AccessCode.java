@@ -24,10 +24,12 @@ public class AccessCode {
     private String code;
     private LocalDateTime generatedAt;
 
-    @ManyToOne
-    @JoinColumn(name = "quiz_id")
+
+    @OneToOne
     @JsonBackReference(value = "quiz-accessCode")
+    @JoinColumn(name = "quiz_id", nullable = false)
     private Quiz quiz;
+
     @ManyToOne
     @JoinColumn(name = "instructeur_id")
     private User instructeur;
