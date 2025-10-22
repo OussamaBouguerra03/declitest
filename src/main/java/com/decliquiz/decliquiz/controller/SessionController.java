@@ -1,11 +1,10 @@
 package com.decliquiz.decliquiz.controller;
 
 import com.decliquiz.decliquiz.dto.ParticipantDTO;
+import com.decliquiz.decliquiz.dto.SessionParticipantDTO;
 import com.decliquiz.decliquiz.dto.SessionResponseDTO;
-import com.decliquiz.decliquiz.entity.JoinMessage;
-import com.decliquiz.decliquiz.entity.Participant;
-import com.decliquiz.decliquiz.entity.Session;
-import com.decliquiz.decliquiz.entity.SlideMessage;
+import com.decliquiz.decliquiz.entity.*;
+import com.decliquiz.decliquiz.service.ParticipantStatsService;
 import com.decliquiz.decliquiz.service.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +18,9 @@ import org.springframework.web.bind.annotation.*;
 public class SessionController {
 
     private final SimpMessagingTemplate messagingTemplate;
+
+    @Autowired
+    private ParticipantStatsService statsService;
 
     @Autowired
     private SessionService sessionService;
@@ -138,17 +140,27 @@ public class SessionController {
     }
 
 
-    @MessageMapping("/join") // étudiant envoie ici
+    @MessageMapping("/join")
     public void joinSession(JoinMessage message) {
-        // message contient : accessCode, name, avatar
+        // ajoute dans la session (ou récupère un participant temporaire)
         Participant participant = sessionService.addParticipantToSession(
                 message.getAccessCode(), message.getName(), message.getAvatar()
         );
 
-        // Broadcast à tous les clients connectés à cette session
+        // récupère les stats historiques si existe
+        ParticipantStats stats = statsService.getStatsByName(message.getName());
+
+        // crée le DTO spécifique à la session
+        SessionParticipantDTO dto = (stats != null)
+                ? new SessionParticipantDTO(participant, stats)
+                : new SessionParticipantDTO(participant);
+
+        // broadcast uniquement les infos de session (évite d'utiliser le ParticipantDTO global)
         messagingTemplate.convertAndSend(
                 "/topic/session/" + message.getAccessCode() + "/participants",
-                new ParticipantDTO(participant)       );
+                dto
+        );
     }
+
 
 }
