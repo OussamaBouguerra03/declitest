@@ -17,5 +17,5 @@ public class SessionResponseDTO {
     private Long instructorId;
     private String instructorName;
     private LocalDateTime startedAt;
-    private List<ParticipantDTO> participants;
+    private List<SessionParticipantDTO> participants;
 }

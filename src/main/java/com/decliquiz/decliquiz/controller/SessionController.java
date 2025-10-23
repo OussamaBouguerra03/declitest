@@ -60,12 +60,10 @@ public class SessionController {
         if (session.getParticipants() != null) {
             dto.setParticipants(
                     session.getParticipants().stream()
-                            .map(p -> new ParticipantDTO(
-                                    p.getId(),
-                                    p.getName(),
-                                    p.getScore(),
-                                    p.getAvatar()
-                            ))
+                            .map(p -> {
+                                ParticipantStats stats = statsService.getStatsByName(p.getName()); // ou getStatsById(p.getId())
+                                return new SessionParticipantDTO(p, stats);
+                            })
                             .toList()
             );
         }
@@ -105,15 +103,12 @@ public class SessionController {
         if (session.getParticipants() != null) {
             dto.setParticipants(
                     session.getParticipants().stream()
-
-                            .map(p -> new ParticipantDTO(
-                                    p.getId(),
-                                    p.getName(),
-                                    p.getScore(),
-                                    p.getSession() != null ? p.getSession().getId() : null,
-                                    p.getAvatar()
-                            ))
-                            .map(p -> new ParticipantDTO(p.getId(), p.getName(), p.getScore(), p.getAvatar()))
+                            .map(p -> {
+                                // Récupérer les stats pour le participant
+                                ParticipantStats stats = statsService.getStatsByName(p.getName());
+                                // Créer le DTO avec stats
+                                return new SessionParticipantDTO(p, stats);
+                            })
                             .toList()
             );
         }
