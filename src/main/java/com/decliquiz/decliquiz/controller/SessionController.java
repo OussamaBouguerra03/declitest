@@ -135,22 +135,21 @@ public class SessionController {
     }
 
 
+
     @MessageMapping("/join")
     public void joinSession(JoinMessage message) {
-        // ajoute dans la session (ou récupère un participant temporaire)
+        // ajoute dans la session
         Participant participant = sessionService.addParticipantToSession(
                 message.getAccessCode(), message.getName(), message.getAvatar()
         );
 
-        // récupère les stats historiques si existe
+        // récupère les stats historiques (peut être null)
         ParticipantStats stats = statsService.getStatsByName(message.getName());
 
-        // crée le DTO spécifique à la session
-        SessionParticipantDTO dto = (stats != null)
-                ? new SessionParticipantDTO(participant, stats)
-                : new SessionParticipantDTO(participant);
+        // crée le DTO avec constructeur qui gère stats null
+        SessionParticipantDTO dto = SessionParticipantDTO.from(participant, stats);
 
-        // broadcast uniquement les infos de session (évite d'utiliser le ParticipantDTO global)
+        // envoie à tous les clients
         messagingTemplate.convertAndSend(
                 "/topic/session/" + message.getAccessCode() + "/participants",
                 dto

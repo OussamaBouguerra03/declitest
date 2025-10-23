@@ -32,8 +32,8 @@ public class ParticipantStatsController {
             ParticipantStats stats = statsService.getStatsByName(name);
             return ResponseEntity.ok(stats);
         } catch (RuntimeException e) {
-            // Si pas trouvé, retourne 404 ou un objet vide selon ton choix
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+
+            return ResponseEntity.ok(null); // Au lieu de NOT_FOUND
         }
     }
 }

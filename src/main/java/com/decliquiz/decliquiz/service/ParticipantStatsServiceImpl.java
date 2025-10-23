@@ -33,8 +33,7 @@ public class ParticipantStatsServiceImpl implements ParticipantStatsService{
 
     @Override
     public ParticipantStats getStatsByName(String name) {
-        return statsRepository.findByName(name)
-                .orElseThrow(() -> new RuntimeException("Aucune statistique trouvée pour " + name));
+        return statsRepository.findByName(name).orElse(null);
     }
 
     @Override
